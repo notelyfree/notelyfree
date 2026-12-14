@@ -1,0 +1,8 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "title": "Notely — Notes, Flashcards & Study Tools"
+    }
+  ]
+}
