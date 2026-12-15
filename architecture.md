@@ -68,5 +68,6 @@ The directory in `src/lib/externalGames.ts` contains a broad set of free browser
 
 - Dev server: `npm run dev` on port 3000.
 - Production build: `npm ci && npm run build`, output `dist`.
+- GitHub Pages build: `npm run build:pages`, output `dist` with the `/notelyfree/` base path. The workflow at `.github/workflows/deploy-pages.yml` deploys it to `https://notelyfree.github.io/notelyfree/`.
 - Route manifest: `/manus-routes.json` lists `/`.
 - Logo: `assets/images/icon.png` via `app.config.ts`.

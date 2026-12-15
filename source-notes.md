@@ -4,6 +4,8 @@
 
 Notely is a React 19, TypeScript, and Vite project at `/home/ubuntu/notely`. It is a static local-first app: the notes side begins empty, user notes autosave locally, and typing `blueberry pancakes` in the note search is the only way to unlock the arcade. Covering or refreshing returns to the notes disguise; re-entry always requires typing the phrase again. The margin-note hint provides a breakfast clue but has no resume shortcut. The dev command is `npm run dev` on port 3000; the production command is `npm ci && npm run build`, with output in `dist`. The app logo is `assets/images/icon.png`, configured through `app.config.ts`, and `public/manus-routes.json` contains only `/`.
 
+GitHub Pages is built with `npm run build:pages`, which uses the `/notelyfree/` base path for `https://notelyfree.github.io/notelyfree/`. The GitHub Actions workflow in `.github/workflows/deploy-pages.yml` builds and deploys the static `dist` output on each push to `main`.
+
 The original built-in games are Snake, 2048, Breakout, Memory Flip, and the Blockworld voxel sandbox. Their local scores, recent plays, notes, and saved voxel worlds use the existing `notely.*` browser-storage keys. No account or backend is required.
 
 ## Free-web directory and player
