@@ -4,9 +4,9 @@
 
 1. The first screen is a convincing school study-notes app, not a game landing page.
 2. The notes app starts completely empty: no sample notes, biology content, flashcards, or planner entries. It includes a working folder rail, searchable note index, blank-note creation and editing, local autosave, focus timer, and empty-state tools.
-3. Typing `blueberry pancakes` into the notes search and pressing Enter unlocks the hidden arcade after a short transition.
-4. A subtle in-app clue points to breakfast without displaying the phrase outright. The clue must not reveal the arcade to a casual visitor.
-5. Reloading the page returns to the notes disguise. Unlocked state is session-only; game data persists locally.
+3. Typing `blueberry pancakes` into the notes search and pressing Enter is the only way to enter the hidden arcade, after a short transition.
+4. A subtle in-app clue points to breakfast without displaying the phrase outright. The clue must not reveal the arcade to a casual visitor and must not provide an arcade shortcut.
+5. Reloading or covering the page returns to the notes disguise. Re-entering the arcade always requires typing the secret phrase again; game data persists locally.
 6. The arcade can be covered at any time with a visible “Cover” control that returns to the notes app.
 
 ## Hidden arcade

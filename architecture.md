@@ -11,7 +11,7 @@ The app uses React 19, TypeScript, and Vite. Three.js powers the voxel sandbox a
 - Public route: `/` only. Internal views are notes, arcade hub, and game player. This keeps the arcade out of the URL and preserves the disguise on refresh.
 - Search text, selected folder, selected note, arcade filter, and active game are ephemeral React state.
 - User-created notes, best scores, recent plays, and the saved voxel world are stored in `localStorage` under `notely.*` keys.
-- The unlocked arcade is held in `sessionStorage` so a refresh always returns to the study app. Game data still persists.
+- The arcade has no persistent unlocked state. Refreshing or covering returns to the study app, and the secret phrase must be typed again to re-enter. Game data still persists.
 - Selecting an external catalog game opens a full-screen `ExternalGamePlayer` overlay within the arcade. It uses a sandboxed cross-origin iframe without `allow-top-navigation`, with a close control, reload control, fullscreen option, and unavailable-source fallback. The selected game is ephemeral React state; no third-party game state is stored by Notely.
 
 ## Source layout
@@ -43,7 +43,7 @@ assets/images/
 - **Color philosophy:** Warm paper (`#f4f0e7`), ink (`#1b2430`), and a single institutional cobalt (`#335cff`) make the study app feel trustworthy and familiar. The arcade removes the paper and turns the lights off: carbon black (`#07090d`), acid lime (`#c9ff4d`), hot magenta (`#ff4aa2`), and cyan (`#65e6ff`). Color signals the mode change.
 - **Layout paradigm:** The notes screen uses an asymmetric three-column desk: narrow folder rail, note index, wide writing sheet, plus a pinned margin card. The arcade uses a split command deck: fixed left navigation rail, a wide featured stage, and a dense cabinet grid. Avoid a generic centered hero.
 - **Signature elements:** A folded-page monogram; blue rule lines and a red margin on the note sheet; a repeated `//` slash motif, dotted pixel grid, and restrained CRT grain in the arcade. A small blueberry mark in the notes footer is the only visible clue.
-- **Interaction philosophy:** The notes app should feel finished and mundane. Search works, folders switch, notes open, and a study timer can run. The secret phrase does nothing visually until Enter, then a brief system-glitch transition reveals the arcade. The arcade has one-click game launch, visible personal bests, and a persistent “Cover” escape hatch.
+- **Interaction philosophy:** The notes app should feel finished and mundane. Search works, folders switch, notes open, and a study timer can run. The secret phrase does nothing visually until Enter, then a brief system-glitch transition reveals the arcade. The margin-note clue offers only a hint, never a shortcut. The arcade has one-click game launch, visible personal bests, and a persistent “Cover” escape hatch; returning always requires the phrase again.
 - **Animation:** Notes use restrained 150–240ms fades and paper-lift hovers. The unlock uses a 1.4s flicker with scanlines and a typed status line. Arcade cards tilt subtly and glow at the edges; a very low-contrast moving grain adds CRT texture, while an optional filtered ambient hiss starts only after an intentional click. Respect `prefers-reduced-motion` and browser autoplay restrictions.
 - **Typography:** Instrument Serif for note titles and editorial headlines; DM Sans for study-app body and controls; Space Grotesk for arcade headings; JetBrains Mono for labels, scores, and system text. The hierarchy is editorial in notes and compact/technical in the arcade.
 - **Brand essence:** A serious study desk with a secret after-hours arcade for students who need a five-minute reset. Calm, clever, playful.
@@ -58,7 +58,6 @@ assets/images/
 - `notely.memory.best` — one object with per-difficulty best results
 - `notely.recent` — array of game ids, capped at 6
 - `notely.voxel.world` — serialized block list, capped and validated on load
-- `notely.unlocked` — sessionStorage flag only; reloading returns to the notes disguise
 - No data leaves the browser.
 
 ## External game catalog

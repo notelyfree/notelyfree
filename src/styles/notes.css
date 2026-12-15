@@ -1763,11 +1763,6 @@
   letter-spacing: 0;
 }
 
-.hint-resume {
-  width: 100%;
-  margin-top: 22px;
-}
-
 @media (max-width: 1380px) {
   .notes-workspace {
     grid-template-columns: 300px minmax(0, 1fr);

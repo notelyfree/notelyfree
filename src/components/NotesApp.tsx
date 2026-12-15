@@ -28,8 +28,6 @@ import { useStoredState } from '../lib/storage';
 
 interface NotesAppProps {
   onUnlock: () => void;
-  onResume?: () => void;
-  hasUnlocked: boolean;
 }
 
 type UtilityPanel = 'flashcards' | 'planner' | null;
@@ -84,7 +82,7 @@ function Modal({
   );
 }
 
-export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppProps) {
+export default function NotesApp({ onUnlock }: NotesAppProps) {
   const [notes, setNotes] = useStoredState<Note[]>('notely.notes', []);
   const [activeFolder, setActiveFolder] = useState('All notes');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -671,12 +669,7 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
           <p className="hint-copy">
             Some things are not in the syllabus. Try searching for the breakfast you would order on a slow Sunday.
           </p>
-          <p className="hint-copy hint-copy--small">Type it in the notes search and press Enter.</p>
-          {hasUnlocked && onResume && (
-            <button type="button" className="btn btn--ink hint-resume" onClick={onResume}>
-              Back to the arcade <ArrowUpRight size={16} />
-            </button>
-          )}
+          <p className="hint-copy hint-copy--small">Type it in the notes search and press Enter. No shortcuts.</p>
         </Modal>
       )}
 

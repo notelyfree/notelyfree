@@ -5,14 +5,6 @@ import ArcadeApp from './components/ArcadeApp';
 
 type AppMode = 'notes' | 'unlocking' | 'arcade';
 
-function readSessionUnlocked(): boolean {
-  try {
-    return window.sessionStorage.getItem('notely.unlocked') === '1';
-  } catch {
-    return false;
-  }
-}
-
 function readDevMode(): AppMode {
   if (!import.meta.env.DEV) return 'notes';
   return new URLSearchParams(window.location.search).get('qa') === 'arcade' ? 'arcade' : 'notes';
@@ -20,15 +12,8 @@ function readDevMode(): AppMode {
 
 export default function App() {
   const [mode, setMode] = useState<AppMode>(readDevMode);
-  const [hasUnlocked, setHasUnlocked] = useState(() => readSessionUnlocked() || readDevMode() === 'arcade');
 
   const unlock = useCallback(() => {
-    try {
-      window.sessionStorage.setItem('notely.unlocked', '1');
-    } catch {
-      // Session storage is optional; the portal still works without it.
-    }
-    setHasUnlocked(true);
     setMode('unlocking');
   }, []);
 
@@ -55,11 +40,7 @@ export default function App() {
   return (
     <>
       {mode === 'notes' && (
-        <NotesApp
-          onUnlock={unlock}
-          onResume={hasUnlocked ? () => setMode('unlocking') : undefined}
-          hasUnlocked={hasUnlocked}
-        />
+        <NotesApp onUnlock={unlock} />
       )}
       {mode === 'unlocking' && <UnlockTransition onComplete={enterArcade} />}
       {mode === 'arcade' && <ArcadeApp onCover={coverPortal} />}
