@@ -53,6 +53,8 @@ assets/images/
 
 ## Data and persistence
 
+The notes interface uses a settings icon, “My notes,” and neutral local-notebook attribution rather than a person's name or initials.
+
 - `notely.notes` — user-created blank notes with local autosave
 - `notely.snake.best`, `notely.2048.best`, `notely.breakout.best`
 - `notely.memory.best` — one object with per-difficulty best results

@@ -16,6 +16,7 @@ import {
   MoreHorizontal,
   Plus,
   Search,
+  Settings,
   Share2,
   Sparkles,
   Star,
@@ -306,10 +307,10 @@ export default function NotesApp({ onUnlock }: NotesAppProps) {
           <button
             type="button"
             className="avatar-button"
-            onClick={() => showToast('Local profile: Renata.')}
-            aria-label="Account menu"
+            onClick={() => showToast('Your notebook is stored on this device.')}
+            aria-label="Settings"
           >
-            RL
+            <Settings size={17} />
           </button>
         </div>
       </header>
@@ -334,7 +335,7 @@ export default function NotesApp({ onUnlock }: NotesAppProps) {
               <GraduationCap size={16} />
             </span>
             <span>
-              <strong>Renata’s notes</strong>
+              <strong>My notes</strong>
               <small>Local notebook</small>
             </span>
             <ChevronDown size={15} />
@@ -411,10 +412,12 @@ export default function NotesApp({ onUnlock }: NotesAppProps) {
           </button>
 
           <div className="sidebar-profile">
-            <span className="avatar-button avatar-button--small">RL</span>
+            <span className="avatar-button avatar-button--small" aria-hidden="true">
+              <FileText size={15} />
+            </span>
             <span>
-              <strong>Renata Leal</strong>
-              <small>Free plan</small>
+              <strong>Local notebook</strong>
+              <small>Saved on this device</small>
             </span>
             <MoreHorizontal size={16} />
           </div>
@@ -532,8 +535,8 @@ export default function NotesApp({ onUnlock }: NotesAppProps) {
                     maxLength={140}
                   />
                   <div className="note-byline">
-                    <span className="mini-avatar">RL</span>
-                    <span>Renata Leal</span>
+                    <span className="mini-avatar" aria-hidden="true"><FileText size={12} /></span>
+                    <span>Personal note</span>
                     <span className="byline-dot" />
                     <span>{selectedNote.updated}</span>
                     <span className="byline-dot" />

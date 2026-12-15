@@ -54,3 +54,4 @@
 6. Targeted automated tests cover 2048 movement and merge logic, memory deck generation, and external catalog integrity.
 7. The arcade has a subtle animated visual grain layer and an optional low-volume ambient-noise control that only starts after a user gesture. Both respect reduced-motion or browser audio policies.
 8. The connected GitHub repository publishes the static app to GitHub Pages at `https://notelyfree.github.io/notelyfree/` through a repeatable deployment workflow.
+9. The notes interface does not display personal names or initials; workspace, settings, profile, and note attribution use neutral notebook labels.
