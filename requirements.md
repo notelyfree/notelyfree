@@ -3,7 +3,7 @@
 ## Core experience
 
 1. The first screen is a convincing school study-notes app, not a game landing page.
-2. The notes app includes a working folder rail, searchable note index, readable note editor, flashcards preview, focus timer, and school-appropriate sample content.
+2. The notes app starts completely empty: no sample notes, biology content, flashcards, or planner entries. It includes a working folder rail, searchable note index, blank-note creation and editing, local autosave, focus timer, and empty-state tools.
 3. Typing `blueberry pancakes` into the notes search and pressing Enter unlocks the hidden arcade after a short transition.
 4. A subtle in-app clue points to breakfast without displaying the phrase outright. The clue must not reveal the arcade to a casual visitor.
 5. Reloading the page returns to the notes disguise. Unlocked state is session-only; game data persists locally.

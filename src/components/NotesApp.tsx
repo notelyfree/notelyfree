@@ -4,13 +4,10 @@ import {
   Bell,
   BookOpen,
   CalendarDays,
-  Check,
   ChevronDown,
-  ChevronLeft,
   ChevronRight,
   CircleHelp,
   FileText,
-  Flame,
   FolderClosed,
   GraduationCap,
   LayoutGrid,
@@ -26,7 +23,8 @@ import {
 } from 'lucide-react';
 import Logo from './Logo';
 import FocusTimer from './FocusTimer';
-import { flashcards, folders, SECRET_PHRASE, studyNotes, type StudyNote } from '../lib/notes';
+import { folders, SECRET_PHRASE, type Note } from '../lib/notes';
+import { useStoredState } from '../lib/storage';
 
 interface NotesAppProps {
   onUnlock: () => void;
@@ -38,6 +36,15 @@ type UtilityPanel = 'flashcards' | 'planner' | null;
 
 function normalizeSearch(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function displayTitle(note: Note): string {
+  return note.title.trim() || 'Untitled note';
+}
+
+function displayPreview(note: Note): string {
+  const preview = note.body.trim().replace(/\s+/g, ' ');
+  return preview ? preview.slice(0, 110) : 'No content yet.';
 }
 
 function Modal({
@@ -77,126 +84,37 @@ function Modal({
   );
 }
 
-function NoteBody({
-  note,
-  checkedItems,
-  onToggle,
-}: {
-  note: StudyNote;
-  checkedItems: Set<string>;
-  onToggle: (key: string) => void;
-}) {
-  const checkedForNote = note.checklist.filter((_, index) => checkedItems.has(`${note.id}-${index}`)).length;
-
-  return (
-    <article className="note-paper">
-      <div className="note-paper__topline">
-        <span>{note.folder.toUpperCase()} / UNIT NOTES</span>
-        <span>01</span>
-      </div>
-
-      <div className="note-paper__intro">
-        <p>{note.excerpt}</p>
-      </div>
-
-      {note.sections.map((section, sectionIndex) => (
-        <section className="note-section" key={section.heading}>
-          <div className="note-section__number">{String(sectionIndex + 1).padStart(2, '0')}</div>
-          <div className="note-section__content">
-            <h3>{section.heading}</h3>
-            {section.paragraphs?.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-            {section.bullets && (
-              <ul>
-                {section.bullets.map((bullet) => (
-                  <li key={bullet}>{bullet}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-      ))}
-
-      <section className="key-terms">
-        <div className="key-terms__head">
-          <span className="eyebrow">Key terms</span>
-          <span>{note.keyTerms.length} cards</span>
-        </div>
-        <div className="key-terms__grid">
-          {note.keyTerms.map((item) => (
-            <div className="key-term" key={item.term}>
-              <strong>{item.term}</strong>
-              <p>{item.definition}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="note-checklist">
-        <div className="key-terms__head">
-          <span className="eyebrow">Before the next class</span>
-          <span>
-            {checkedForNote}/{note.checklist.length}
-          </span>
-        </div>
-        {note.checklist.map((item, index) => {
-          const key = `${note.id}-${index}`;
-          const checked = checkedItems.has(key);
-          return (
-            <button
-              type="button"
-              className={`check-row${checked ? ' is-checked' : ''}`}
-              key={item}
-              onClick={() => onToggle(key)}
-            >
-              <span className="check-row__box">{checked && <Check size={13} />}</span>
-              <span>{item}</span>
-            </button>
-          );
-        })}
-      </section>
-
-      <footer className="note-paper__footer">
-        <span>Notely / {note.folder}</span>
-        <span>Page 1 of 1</span>
-      </footer>
-    </article>
-  );
-}
-
 export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppProps) {
+  const [notes, setNotes] = useStoredState<Note[]>('notely.notes', []);
   const [activeFolder, setActiveFolder] = useState('All notes');
-  const [selectedId, setSelectedId] = useState(studyNotes[0].id);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [utility, setUtility] = useState<UtilityPanel>(null);
   const [hintOpen, setHintOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-  const [starred, setStarred] = useState<Set<string>>(() => new Set(['mitosis']));
-  const [checkedItems, setCheckedItems] = useState<Set<string>>(() => new Set());
-  const [flashcardIndex, setFlashcardIndex] = useState(0);
-  const [flashcardFlipped, setFlashcardFlipped] = useState(false);
+  const [starred, setStarred] = useState<Set<string>>(() => new Set());
   const searchRef = useRef<HTMLInputElement>(null);
+  const titleInputRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
   const normalizedQuery = normalizeSearch(query);
   const isSecret = normalizedQuery === SECRET_PHRASE;
 
   const filteredNotes = useMemo(() => {
-    return studyNotes.filter((note) => {
+    return notes.filter((note) => {
       const folderMatch = activeFolder === 'All notes' || note.folder === activeFolder;
       const queryMatch =
         normalizedQuery.length === 0 ||
-        `${note.title} ${note.folder} ${note.excerpt}`.toLowerCase().includes(normalizedQuery);
+        `${note.title} ${note.folder} ${note.body}`.toLowerCase().includes(normalizedQuery);
       return folderMatch && queryMatch;
     });
-  }, [activeFolder, normalizedQuery]);
+  }, [activeFolder, notes, normalizedQuery]);
 
   const selectedNote =
-    filteredNotes.find((note) => note.id === selectedId) ??
-    studyNotes.find((note) => note.id === selectedId) ??
-    studyNotes[0];
+    notes.find((note) => note.id === selectedId) ??
+    filteredNotes[0] ??
+    null;
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -235,11 +153,45 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
     toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   };
 
+  const folderCount = (folderName: string) =>
+    folderName === 'All notes'
+      ? notes.length
+      : notes.filter((note) => note.folder === folderName).length;
+
   const chooseFolder = (folder: string) => {
     setActiveFolder(folder);
-    const first = studyNotes.find((note) => folder === 'All notes' || note.folder === folder);
-    if (first) setSelectedId(first.id);
+    setSelectedId(null);
+    setQuery('');
     setSidebarOpen(false);
+  };
+
+  const createNote = () => {
+    const folder = activeFolder === 'All notes' ? 'Inbox' : activeFolder;
+    const accent = folders.find((item) => item.name === folder)?.color ?? '#335cff';
+    const id = `note-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const note: Note = {
+      id,
+      title: '',
+      body: '',
+      folder,
+      updated: 'Just now',
+      accent,
+    };
+
+    setNotes((current) => [note, ...current]);
+    setActiveFolder('All notes');
+    setQuery('');
+    setSelectedId(id);
+    setSidebarOpen(false);
+    window.setTimeout(() => titleInputRef.current?.focus(), 80);
+  };
+
+  const updateNote = (id: string, patch: Pick<Note, 'title'> | Pick<Note, 'body'>) => {
+    setNotes((current) =>
+      current.map((note) =>
+        note.id === id ? { ...note, ...patch, updated: 'Just now' } : note,
+      ),
+    );
   };
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -252,7 +204,7 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
     }
 
     if (normalizedQuery.length === 0) {
-      showToast('Type a title, folder, or phrase to search the notebook.');
+      showToast(notes.length === 0 ? 'Your notebook is empty. Create a note to begin.' : 'Type a title, folder, or phrase to search.');
       return;
     }
 
@@ -266,6 +218,7 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
   };
 
   const toggleStar = () => {
+    if (!selectedNote) return;
     setStarred((current) => {
       const next = new Set(current);
       if (next.has(selectedNote.id)) next.delete(selectedNote.id);
@@ -274,14 +227,19 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
     });
   };
 
-  const toggleChecklist = (key: string) => {
-    setCheckedItems((current) => {
-      const next = new Set(current);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+  const copyNote = async () => {
+    if (!selectedNote) return;
+    const text = `${displayTitle(selectedNote)}\n\n${selectedNote.body}`.trim();
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Note copied to the clipboard.');
+    } catch {
+      showToast('Copy is not available in this browser.');
+    }
   };
+
+  const selectedIsStarred = selectedNote ? starred.has(selectedNote.id) : false;
+  const noNotesAtAll = notes.length === 0;
 
   return (
     <div className="notes-app">
@@ -317,7 +275,7 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleSearchKeyDown}
-            placeholder="Search notes, formulas, ideas…"
+            placeholder="Search your notes…"
             aria-label="Search notes"
             autoComplete="off"
             spellCheck={false}
@@ -335,7 +293,7 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
           <button
             type="button"
             className="header-action"
-            onClick={() => showToast('This study space is private. Sharing is disabled.')}
+            onClick={() => showToast('This notebook is private. Sharing is disabled.')}
           >
             <Share2 size={16} /> <span>Share</span>
           </button>
@@ -346,12 +304,11 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
             aria-label="Notifications"
           >
             <Bell size={17} />
-            <span className="notification-dot" />
           </button>
           <button
             type="button"
             className="avatar-button"
-            onClick={() => showToast('Signed in as Renata.')}
+            onClick={() => showToast('Local profile: Renata.')}
             aria-label="Account menu"
           >
             RL
@@ -380,17 +337,17 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
             </span>
             <span>
               <strong>Renata’s notes</strong>
-              <small>Spring semester</small>
+              <small>Local notebook</small>
             </span>
             <ChevronDown size={15} />
           </button>
 
           <nav className="sidebar-nav" aria-label="Notebook sections">
-            <button type="button" className="is-active" onClick={() => setActiveFolder('All notes')}>
-              <BookOpen size={16} /> All notes <span>{studyNotes.length}</span>
+            <button type="button" className="is-active" onClick={() => chooseFolder('All notes')}>
+              <BookOpen size={16} /> All notes <span>{notes.length}</span>
             </button>
             <button type="button" onClick={() => setUtility('flashcards')}>
-              <Layers size={16} /> Flashcards <span>4</span>
+              <Layers size={16} /> Flashcards
             </button>
             <button type="button" onClick={() => setUtility('planner')}>
               <CalendarDays size={16} /> Planner
@@ -402,7 +359,7 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
 
           <div className="sidebar-label">
             <span>Folders</span>
-            <button type="button" onClick={() => showToast('Folder creation is disabled in this demo.')} aria-label="Add folder">
+            <button type="button" onClick={() => showToast('Use Inbox and Ideas to organize your notes.')} aria-label="Add folder">
               <Plus size={14} />
             </button>
           </div>
@@ -417,38 +374,27 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
               >
                 <span className="folder-dot" style={{ background: folder.color }} />
                 <span>{folder.name}</span>
-                <small>{folder.count}</small>
+                <small>{folderCount(folder.name)}</small>
               </button>
             ))}
           </div>
 
           <div className="sidebar-label sidebar-label--tags">
-            <span>Study tags</span>
+            <span>Tags</span>
           </div>
-          <div className="tag-cloud">
-            {['#exam-week', '#unit-3', '#review'].map((tag) => (
-              <button
-                type="button"
-                key={tag}
-                onClick={() => {
-                  setQuery(tag.replace('#', ''));
-                  searchRef.current?.focus();
-                }}
-              >
-                {tag}
-              </button>
-            ))}
+          <div className="tag-cloud tag-cloud--empty">
+            <span className="tag-placeholder">Tags appear as you write.</span>
           </div>
 
           <div className="sidebar-spacer" />
 
-          <button type="button" className="streak-card" onClick={() => showToast('You have studied 12 days in a row.')}>
+          <button type="button" className="streak-card" onClick={() => showToast('Start a focus session to begin a streak.')}>
             <span className="streak-card__icon">
-              <Flame size={18} />
+              <Sparkles size={18} />
             </span>
             <span>
-              <strong>12-day streak</strong>
-              <small>Keep the page warm.</small>
+              <strong>Fresh notebook</strong>
+              <small>A clean page to start.</small>
             </span>
             <ChevronRight size={16} />
           </button>
@@ -486,7 +432,7 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
               <button
                 type="button"
                 className="icon-button icon-button--paper"
-                onClick={() => showToast('Sort options: recently updated.')}
+                onClick={() => showToast('Notes are ordered by most recent.')}
                 aria-label="Sort notes"
               >
                 <LayoutGrid size={16} />
@@ -494,8 +440,8 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
             </div>
 
             <div className="notes-index__meta">
-              <span>{filteredNotes.length} notes</span>
-              <span>Updated today</span>
+              <span>{filteredNotes.length} {filteredNotes.length === 1 ? 'note' : 'notes'}</span>
+              <span>Saved locally</span>
             </div>
 
             <div className="note-list">
@@ -503,7 +449,7 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
                 <button
                   type="button"
                   key={note.id}
-                  className={`note-card${note.id === selectedNote.id ? ' is-active' : ''}`}
+                  className={`note-card${note.id === selectedNote?.id ? ' is-active' : ''}`}
                   onClick={() => setSelectedId(note.id)}
                 >
                   <span className="note-card__accent" style={{ background: note.accent }} />
@@ -511,10 +457,10 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
                     <span>{note.folder}</span>
                     <span>{note.updated}</span>
                   </span>
-                  <strong>{note.title}</strong>
-                  <p>{note.excerpt}</p>
+                  <strong>{displayTitle(note)}</strong>
+                  <p>{displayPreview(note)}</p>
                   <span className="note-card__foot">
-                    <span>{note.readTime}</span>
+                    <span>{note.body.trim() ? 'Local note' : 'Blank note'}</span>
                     {starred.has(note.id) && <Star size={12} fill="currentColor" />}
                   </span>
                 </button>
@@ -522,80 +468,129 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
 
               {filteredNotes.length === 0 && (
                 <div className="empty-notes">
-                  <Search size={24} />
-                  <strong>No notes in this stack.</strong>
-                  <p>Try a different folder or a broader phrase.</p>
-                  <button type="button" onClick={() => { setQuery(''); setActiveFolder('All notes'); }}>
-                    Clear search
+                  {noNotesAtAll ? <FileText size={24} /> : <Search size={24} />}
+                  <strong>{noNotesAtAll ? 'Your notebook is empty.' : 'No notes found.'}</strong>
+                  <p>
+                    {noNotesAtAll
+                      ? 'Start with a blank page. Everything stays on this device.'
+                      : 'Try another folder or a broader phrase.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={noNotesAtAll ? createNote : () => { setQuery(''); setActiveFolder('All notes'); }}
+                  >
+                    {noNotesAtAll ? 'Create your first note' : 'Clear filters'}
                   </button>
                 </div>
               )}
             </div>
 
-            <button
-              type="button"
-              className="quick-capture"
-              onClick={() => showToast('Quick capture is synced to the current notebook.')}
-            >
+            <button type="button" className="quick-capture" onClick={createNote}>
               <span>
-                <Plus size={16} /> Quick capture
+                <Plus size={16} /> New note
               </span>
-              <kbd>N</kbd>
+              <span>Blank</span>
             </button>
           </aside>
 
           <main className="note-editor">
-            <div className="note-editor__scroll">
-              <div className="note-toolbar">
-                <div className="note-breadcrumb">
-                  <FolderClosed size={14} />
-                  <span>{selectedNote.folder}</span>
-                  <ChevronRight size={13} />
-                  <span>Unit notes</span>
+            {selectedNote ? (
+              <div className="note-editor__scroll">
+                <div className="note-toolbar">
+                  <div className="note-breadcrumb">
+                    <FolderClosed size={14} />
+                    <span>{selectedNote.folder}</span>
+                    <ChevronRight size={13} />
+                    <span>Note</span>
+                  </div>
+                  <div className="note-toolbar__actions">
+                    <button
+                      type="button"
+                      className={`icon-button icon-button--paper${selectedIsStarred ? ' is-starred' : ''}`}
+                      onClick={toggleStar}
+                      aria-label={selectedIsStarred ? 'Remove from favorites' : 'Add to favorites'}
+                    >
+                      <Star size={16} fill={selectedIsStarred ? 'currentColor' : 'none'} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button icon-button--paper"
+                      onClick={() => showToast('More note options will appear here.')}
+                      aria-label="More note options"
+                    >
+                      <MoreHorizontal size={17} />
+                    </button>
+                  </div>
                 </div>
-                <div className="note-toolbar__actions">
-                  <button
-                    type="button"
-                    className={`icon-button icon-button--paper${starred.has(selectedNote.id) ? ' is-starred' : ''}`}
-                    onClick={toggleStar}
-                    aria-label={starred.has(selectedNote.id) ? 'Remove from favorites' : 'Add to favorites'}
-                  >
-                    <Star size={16} fill={starred.has(selectedNote.id) ? 'currentColor' : 'none'} />
+
+                <header className="note-title-block note-title-block--editable">
+                  <input
+                    ref={titleInputRef}
+                    className="note-title-input"
+                    value={selectedNote.title}
+                    onChange={(event) => updateNote(selectedNote.id, { title: event.target.value })}
+                    placeholder="Untitled note"
+                    aria-label="Note title"
+                    maxLength={140}
+                  />
+                  <div className="note-byline">
+                    <span className="mini-avatar">RL</span>
+                    <span>Renata Leal</span>
+                    <span className="byline-dot" />
+                    <span>{selectedNote.updated}</span>
+                    <span className="byline-dot" />
+                    <span>Saved locally</span>
+                  </div>
+                </header>
+
+                <article className="note-paper note-paper--editable">
+                  <div className="note-paper__topline">
+                    <span>{selectedNote.folder.toUpperCase()} / NOTE</span>
+                    <span>01</span>
+                  </div>
+
+                  <textarea
+                    className="note-body-input"
+                    value={selectedNote.body}
+                    onChange={(event) => updateNote(selectedNote.id, { body: event.target.value })}
+                    placeholder="Start writing. No one else can see this."
+                    aria-label="Note body"
+                  />
+
+                  <footer className="note-paper__footer">
+                    <span>Notely / {selectedNote.folder}</span>
+                    <span>Local page</span>
+                  </footer>
+                </article>
+
+                <div className="note-end-actions">
+                  <button type="button" onClick={copyNote}>
+                    <FileText size={15} /> Copy note
                   </button>
-                  <button
-                    type="button"
-                    className="icon-button icon-button--paper"
-                    onClick={() => showToast('Export options are disabled in this study space.')}
-                    aria-label="More note options"
-                  >
-                    <MoreHorizontal size={17} />
+                  <button type="button" onClick={() => showToast('Saved on this device.')}>
+                    <Sparkles size={15} /> Saved locally
                   </button>
                 </div>
               </div>
-
-              <header className="note-title-block">
-                <h1>{selectedNote.title}</h1>
-                <div className="note-byline">
-                  <span className="mini-avatar">RL</span>
-                  <span>Renata Leal</span>
-                  <span className="byline-dot" />
-                  <span>{selectedNote.updated}</span>
-                  <span className="byline-dot" />
-                  <span>{selectedNote.readTime}</span>
+            ) : (
+              <div className="note-editor-empty">
+                <div className="empty-paper-art" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                  <FileText size={26} />
                 </div>
-              </header>
-
-              <NoteBody note={selectedNote} checkedItems={checkedItems} onToggle={toggleChecklist} />
-
-              <div className="note-end-actions">
-                <button type="button" onClick={() => showToast('Review set created with 3 key terms.')}>
-                  <Sparkles size={15} /> Review this note
+                <span className="eyebrow">A blank page</span>
+                <h1>Nothing here yet.</h1>
+                <p>
+                  Your notebook is ready when you are. Start with a title, a thought, or something you don’t want to forget.
+                </p>
+                <button type="button" className="empty-primary" onClick={createNote}>
+                  <Plus size={16} /> Create a note
                 </button>
-                <button type="button" onClick={() => showToast('This note is already up to date.')}>
-                  <Check size={15} /> Mark reviewed
-                </button>
+                <small>No account. No upload. Just this device.</small>
               </div>
-            </div>
+            )}
           </main>
 
           <aside className="note-aside" aria-label="Study tools">
@@ -604,17 +599,17 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
             <section className="week-card">
               <div className="week-card__head">
                 <span className="eyebrow">This week</span>
-                <span>68%</span>
+                <span>0%</span>
               </div>
-              <div className="week-bars" aria-label="Weekly study progress">
-                {[42, 68, 34, 88, 55, 22, 10].map((height, index) => (
-                  <span key={index} className={index === 3 ? 'is-today' : ''}>
+              <div className="week-bars week-bars--empty" aria-label="Weekly study progress">
+                {[6, 6, 6, 6, 6, 6, 6].map((height, index) => (
+                  <span key={index}>
                     <i style={{ height: `${height}%` }} />
                     <small>{['M', 'T', 'W', 'T', 'F', 'S', 'S'][index]}</small>
                   </span>
                 ))}
               </div>
-              <p>4 of 6 study blocks done</p>
+              <p>No study blocks yet.</p>
             </section>
 
             <button type="button" className="margin-note" onClick={() => setHintOpen(true)}>
@@ -634,78 +629,31 @@ export default function NotesApp({ onUnlock, onResume, hasUnlocked }: NotesAppPr
 
       {utility === 'flashcards' && (
         <Modal title="Flashcards" eyebrow="Active recall" onClose={() => setUtility(null)} className="flashcards-modal">
-          <div className="flashcard-progress">
-            <span>Card {flashcardIndex + 1} of {flashcards.length}</span>
-            <div>
-              {flashcards.map((_, index) => (
-                <i key={index} className={index === flashcardIndex ? 'is-active' : ''} />
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className={`flashcard${flashcardFlipped ? ' is-flipped' : ''}`}
-            onClick={() => setFlashcardFlipped((current) => !current)}
-            aria-label={flashcardFlipped ? 'Show question' : 'Show answer'}
-          >
-            <span className="flashcard__face flashcard__front">
-              <small>{flashcards[flashcardIndex].folder}</small>
-              <strong>{flashcards[flashcardIndex].question}</strong>
-              <span>Tap to reveal</span>
-            </span>
-            <span className="flashcard__face flashcard__back">
-              <small>Answer</small>
-              <strong>{flashcards[flashcardIndex].answer}</strong>
-              <span>Tap to flip back</span>
-            </span>
-          </button>
-
-          <div className="modal-actions">
-            <button
-              type="button"
-              className="btn btn--ghost"
-              onClick={() => {
-                setFlashcardFlipped(false);
-                setFlashcardIndex((current) => (current - 1 + flashcards.length) % flashcards.length);
-              }}
-            >
-              <ChevronLeft size={16} /> Previous
-            </button>
+          <div className="utility-empty">
+            <Layers size={28} />
+            <strong>No flashcards yet.</strong>
+            <p>Write a note first, then turn the important parts into a review set.</p>
             <button
               type="button"
               className="btn btn--ink"
               onClick={() => {
-                setFlashcardFlipped(false);
-                setFlashcardIndex((current) => (current + 1) % flashcards.length);
+                setUtility(null);
+                if (noNotesAtAll) createNote();
+                else showToast('Open a note to build a review set.');
               }}
             >
-              Next card <ChevronRight size={16} />
+              {noNotesAtAll ? 'Create a note' : 'Open a note'} <ArrowUpRight size={15} />
             </button>
           </div>
         </Modal>
       )}
 
       {utility === 'planner' && (
-        <Modal title="Study planner" eyebrow="April 8–14" onClose={() => setUtility(null)} className="planner-modal">
-          <div className="planner-list">
-            {[
-              ['Mon', 'Mitosis review', '25 min', 'Biology'],
-              ['Tue', 'Integration practice', '40 min', 'Calculus'],
-              ['Wed', 'Flashcard sprint', '15 min', 'Spanish'],
-              ['Thu', 'Macbeth essay outline', '35 min', 'English'],
-              ['Fri', 'Light review only', '10 min', 'All notes'],
-            ].map(([day, title, time, folder], index) => (
-              <div className={`planner-row${index === 0 ? ' is-today' : ''}`} key={day}>
-                <span className="planner-day">{day}</span>
-                <span className="planner-check">{index === 0 ? <Check size={14} /> : null}</span>
-                <span className="planner-title">
-                  <strong>{title}</strong>
-                  <small>{folder}</small>
-                </span>
-                <span className="planner-time">{time}</span>
-              </div>
-            ))}
+        <Modal title="Study planner" eyebrow="This week" onClose={() => setUtility(null)} className="planner-modal">
+          <div className="utility-empty">
+            <CalendarDays size={28} />
+            <strong>No sessions planned.</strong>
+            <p>Your week is clear. Use the focus timer when you want to start a study block.</p>
           </div>
           <p className="modal-note">Two sessions are enough. Leave room for the rest of your life.</p>
         </Modal>

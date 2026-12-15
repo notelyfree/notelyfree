@@ -36,7 +36,7 @@ Other previously checked 200 links include: Bloxd, Voxiom, Krunker, Shell Shocke
 
 ## Completed validation
 
-The dev server is running on port 3000, the route manifest returns HTTP 200 JSON, and the production build command `npm ci && npm run build` passes. Browser QA covered the secret phrase, session unlock, Escape-to-cover, 2048 scoring, Snake start and movement, Memory difficulty changes, Breakout launch, voxel rendering, and mobile layouts at 390px. There were no page errors and no horizontal overflow. Build output is static in `dist`; production dependency audit reports zero vulnerabilities.
+The dev server is running on port 3000, the route manifest returns HTTP 200 JSON, and the production build command `npm ci && npm run build` passes. Browser QA covers the empty notebook, note creation and reload persistence, the secret phrase, session unlock, Escape-to-cover, 2048 scoring, Snake start and movement, Memory difficulty changes, Breakout launch, voxel rendering, and mobile layouts at 390px. There were no page errors and no horizontal overflow. Build output is static in `dist`; production dependency audit reports zero vulnerabilities.
 
 ## Remaining delivery
 

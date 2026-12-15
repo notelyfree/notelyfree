@@ -2,7 +2,7 @@
 
 ## Product shape
 
-Notely is a single-page, local-first website. The visible product is a polished study-notes application. Typing the secret phrase `blueberry pancakes` into the notes search and pressing Enter opens a hidden arcade. There is no backend, authentication, database, or runtime secret.
+Notely is a single-page, local-first website. The visible product is a polished, deliberately empty study-notes application: users can create and edit blank notes, which autosave locally, but no sample content ships with it. Typing the secret phrase `blueberry pancakes` into the notes search and pressing Enter opens a hidden arcade. There is no backend, authentication, database, or runtime secret.
 
 The app uses React 19, TypeScript, and Vite. Three.js powers the voxel sandbox and is lazy-loaded so the notes disguise stays light. The build is static and deploys from `dist`.
 
@@ -10,7 +10,7 @@ The app uses React 19, TypeScript, and Vite. Three.js powers the voxel sandbox a
 
 - Public route: `/` only. Internal views are notes, arcade hub, and game player. This keeps the arcade out of the URL and preserves the disguise on refresh.
 - Search text, selected folder, selected note, arcade filter, and active game are ephemeral React state.
-- Best scores, recent plays, saved voxel world, and preferences are stored in `localStorage` under `notely.*` keys.
+- User-created notes, best scores, recent plays, and the saved voxel world are stored in `localStorage` under `notely.*` keys.
 - The unlocked arcade is held in `sessionStorage` so a refresh always returns to the study app. Game data still persists.
 - External games open in a new tab. Notely never iframes third-party sites.
 
@@ -53,6 +53,7 @@ assets/images/
 
 ## Data and persistence
 
+- `notely.notes` — user-created blank notes with local autosave
 - `notely.snake.best`, `notely.2048.best`, `notely.breakout.best`
 - `notely.memory.best` — one object with per-difficulty best results
 - `notely.recent` — array of game ids, capped at 6
