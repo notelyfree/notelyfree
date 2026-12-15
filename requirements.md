@@ -12,8 +12,8 @@
 ## Hidden arcade
 
 1. Dark neon visual identity with a fixed navigation rail, featured stage, game cabinet grid, category filters, search, and recent-play shelf.
-2. Five original playable experiences: Snake, 2048, Breakout, Memory, and a Minecraft-inspired voxel sandbox.
-3. A curated directory of free, reputable external games, including official Minecraft Classic. External links are labeled, described, categorized, and open in new tabs.
+2. Original playable experiences: Snake, 2048, Breakout, Memory, and a Minecraft-inspired voxel sandbox.
+3. A broad curated directory of free, reputable external browser games, including official Minecraft Classic and Drive Mad. Each entry is labeled, described, categorized, and opens in a sandboxed in-app player so it stays in the Notely tab; the player includes a close control, reload control, fullscreen option, and a graceful unavailable-source state.
 4. Every game has keyboard and pointer/touch controls where applicable, pause or restart controls, score or progress feedback, and responsive sizing.
 5. Personal bests and recent plays persist in localStorage. No accounts, backend, or network calls from game logic.
 6. Users can return to the arcade from any game without losing progress unnecessarily.
@@ -49,6 +49,7 @@
 1. Responsive layouts for phone, tablet, and desktop. No horizontal overflow.
 2. Reduced-motion support and visible keyboard focus states.
 3. Accessible labels on icon buttons, dialogs, form controls, and game controls.
-4. Static Vite build; no server or database. External games open outside Notely.
+4. Static Vite build; no server or database. Third-party games render in a sandboxed iframe without top-level navigation permission, so they cannot navigate the Notely tab away.
 5. `/manus-routes.json` lists the single public route `/`.
 6. Targeted automated tests cover 2048 movement and merge logic, memory deck generation, and external catalog integrity.
+7. The arcade has a subtle animated visual grain layer and an optional low-volume ambient-noise control that only starts after a user gesture. Both respect reduced-motion or browser audio policies.

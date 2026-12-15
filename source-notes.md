@@ -1,43 +1,21 @@
 # Build notes and verified sources
 
-## Project status
+## Current build
 
-- Project initialized at `/home/ubuntu/notely`; React 19 + TypeScript + Vite.
-- Dependencies installed; `npm run typecheck`, `npm test`, and `npm run build` pass.
-- Tests: 11 passing (`src/lib/games.test.ts`, `src/lib/catalog.test.ts`).
-- Production build output: `dist`; Vite built successfully. Three.js is lazy-loaded in a separate `VoxelSandbox` chunk.
-- Current dev command to declare: `npm run dev`, port `3000`.
-- Build command: `npm ci && npm run build`, output directory `dist`.
-- Project logo: `assets/images/icon.png`, configured in `app.config.ts`.
-- Route manifest: `public/manus-routes.json` with only `/`.
+Notely is a React 19, TypeScript, and Vite project at `/home/ubuntu/notely`. It is a static local-first app: the notes side begins empty, user notes autosave locally, and `blueberry pancakes` in the note search unlocks the arcade for the browser session. The dev command is `npm run dev` on port 3000; the production command is `npm ci && npm run build`, with output in `dist`. The app logo is `assets/images/icon.png`, configured through `app.config.ts`, and `public/manus-routes.json` contains only `/`.
 
-## Key product behavior
+The original built-in games are Snake, 2048, Breakout, Memory Flip, and the Blockworld voxel sandbox. Their local scores, recent plays, notes, and saved voxel worlds use the existing `notely.*` browser-storage keys. No account or backend is required.
 
-- Secret phrase: `blueberry pancakes` typed into notes search and Enter.
-- Clue in notes: sidebar blueberry note and margin note referencing breakfast.
-- Session unlock stored in `sessionStorage`; reload returns to notes; hint modal offers resume after unlock.
-- Game data localStorage keys: snake best, 2048 best, breakout best, one memory-best object keyed by difficulty, recent games, voxel world.
-- Original games: Snake, 2048, Breakout, Memory Flip, Blockworld voxel sandbox.
-- External directory currently 41 links.
+## Free-web directory and player
 
-## Verified external URL fixes (checked with HTTP requests)
+The directory now has 65 curated free browser-game sources across Minecraft-style sandboxes, racing, action, puzzles, multiplayer, sports, and classics. It includes Minecraft Classic at `https://classic.minecraft.net/` and Drive Mad at `https://www.drivemad.com/`. Drive Mad’s official page identifies it as Martin Magni’s browser-driving game with 100 levels; Minecraft Classic is the official Mojang/Microsoft browser version.
 
-- Minecraft Classic: https://classic.minecraft.net/ (200)
-- Google Solitaire direct playable: https://www.google.com/logos/fnbx/solitaire/standalone.4.html (200)
-- Doodle Champion Island playable: https://www.google.com/logos/2020/kitsune/rc7/kitsune20.html (200)
-- Papa's Freezeria: https://www.coolmathgames.com/0-papas-freezeria (200)
-- Fireboy and Watergirl: https://www.coolmathgames.com/0-fireboy-and-water-girl-in-the-forest-temple (200)
-- Spyfall moved to: https://www.spyfall.live/ (200)
-- Paper.io 2 playable: https://poki.com/en/g/paperio-2 (verified search result; use Poki as reputable host)
-- Hextris removed because `https://hextris.io/` has an SSL hostname mismatch; replaced with Nonograms at https://www.puzzle-nonograms.com/ (200)
-- Tiny Fishing: https://www.coolmathgames.com/0-tiny-fishing (200)
+Every directory card, the Minecraft feature, and the hero Drive Mad action use `ExternalGamePlayer`, a full-screen sandboxed iframe overlay within Notely. Its sandbox permits scripts, same-origin behavior inside each external frame, forms, pointer lock, and modals, but deliberately omits `allow-top-navigation` and popup permissions. A source therefore cannot navigate the Notely top-level tab. The player offers Reload, Fullscreen, Help/recovery, and Close controls; its background is inert while open, and it restores focus to the activating card on close. A brief local loading curtain handles publishers that do not dispatch a useful outer iframe load event after nested redirects.
 
-Other previously checked 200 links include: Bloxd, Voxiom, Krunker, Shell Shockers, Smash Karts, Zombs Royale, Slither, Agar, Diep, TETR.IO, Jstris, 2048, Little Alchemy 2, Minesweeper Online, Sudoku, Wordle, Connections, skribbl, Gartic Phone, Codenames, Kosmi, PlayingCards.io, Lichess, Chess.com computer, Pac-Man Doodle, A Dark Room, Cookie Clicker, Sandspiel, GeoGuessr, Checkers, Run 3, Board Game Arena.
+Candidate sources were checked in Chromium for real iframe behavior. The catalog favors direct sources that loaded in a frame, including Drive Mad, Minecraft Classic, PolyTrack, Moto X3M, Drift Boss, Krunker, Shell Shockers, Smash Karts, Zombs Royale, Slither, Codenames, skribbl, A Dark Room, Fancade, Fireboy and Watergirl, Run 3, Tiny Fishing, and many direct `.io` games. Known blockers, including Poki pages, New York Times games, TETR.IO, Jstris, Lichess, and some card-game hosts, were omitted. Hex FRVR was also removed when its current redirect was verified to send `X-Frame-Options: SAMEORIGIN`.
 
-## Completed validation
+The arcade uses a subtle moving visual grain layer. An optional, low-volume filtered ambient-noise control appears in the top bar and only starts after an intentional user gesture.
 
-The dev server is running on port 3000, the route manifest returns HTTP 200 JSON, and the production build command `npm ci && npm run build` passes. Browser QA covers the empty notebook, note creation and reload persistence, the secret phrase, session unlock, Escape-to-cover, 2048 scoring, Snake start and movement, Memory difficulty changes, Breakout launch, voxel rendering, and mobile layouts at 390px. There were no page errors and no horizontal overflow. Build output is static in `dist`; production dependency audit reports zero vulnerabilities.
+## Validation
 
-## Remaining delivery
-
-Checkpoint via commit/push to origin/main and final handoff with the hint phrase and feature summary.
+`npm run typecheck`, `npm test`, and `npm run build` pass. The unit suite has 12 passing tests covering 2048 logic, memory-deck generation, and catalog integrity. Browser QA covers the empty notebook, note creation and reload persistence, the secret unlock, cover behavior, original games, the voxel sandbox, the in-tab external player, sandbox attributes, recovery controls, the ambient-noise toggle, and phone layouts at 390px. The player was verified to retain the Notely top-level URL and to have no `allow-top-navigation` capability. There are no first-party browser errors or horizontal-overflow regressions. Some third-party games can emit browser-enforced cross-origin warnings from inside their own frames; this confirms that the external game is isolated from Notely and does not affect the host app.

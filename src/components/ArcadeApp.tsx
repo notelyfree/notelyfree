@@ -18,6 +18,8 @@ import {
 import Logo from './Logo';
 import GameCover, { VoxelScene } from './GameCover';
 import GamePlayer from './GamePlayer';
+import ExternalGamePlayer from './ExternalGamePlayer';
+import AmbientNoiseToggle from './AmbientNoiseToggle';
 import {
   originalGames,
   getOriginalGame,
@@ -45,13 +47,21 @@ function readDevGame(): OriginalGameId | null {
   return originalGames.some((game) => game.id === requested) ? (requested as OriginalGameId) : null;
 }
 
-function ExternalCard({ game, compact = false }: { game: ExternalGame; compact?: boolean }) {
+function ExternalCard({
+  game,
+  compact = false,
+  onOpen,
+}: {
+  game: ExternalGame;
+  compact?: boolean;
+  onOpen: (game: ExternalGame) => void;
+}) {
   return (
-    <a
+    <button
+      type="button"
       className={`external-card${compact ? ' external-card--compact' : ''}`}
-      href={game.url}
-      target="_blank"
-      rel="noopener noreferrer"
+      onClick={() => onOpen(game)}
+      aria-label={`Play ${game.title} inside Notely`}
       style={{ '--accent': game.accent } as React.CSSProperties}
     >
       <span className="external-card__glow" />
@@ -60,15 +70,15 @@ function ExternalCard({ game, compact = false }: { game: ExternalGame; compact?:
           <i />
           {game.provider}
         </span>
-        <ArrowUpRight size={16} />
+        <Gamepad2 size={16} />
       </span>
       <h3>{game.title}</h3>
       <p>{game.description}</p>
       <span className="external-card__foot">
         <span>{game.tags.slice(0, 2).map((tag) => `#${tag.replace(/\s+/g, '')}`).join(' ')}</span>
-        <span>OPEN ↗</span>
+        <span>PLAY HERE</span>
       </span>
-    </a>
+    </button>
   );
 }
 
@@ -105,6 +115,7 @@ function OriginalCard({ game, onOpen }: { game: OriginalGame; onOpen: (id: Origi
 
 export default function ArcadeApp({ onCover }: ArcadeAppProps) {
   const [activeGameId, setActiveGameId] = useState<OriginalGameId | null>(readDevGame);
+  const [activeExternalGame, setActiveExternalGame] = useState<ExternalGame | null>(null);
   const [filter, setFilter] = useState<ArcadeFilter>('all');
   const [externalFilter, setExternalFilter] = useState<ExternalFilter>('All');
   const [query, setQuery] = useState('');
@@ -115,11 +126,17 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onCover();
+      if (event.key !== 'Escape') return;
+      if (activeExternalGame) {
+        event.preventDefault();
+        setActiveExternalGame(null);
+        return;
+      }
+      onCover();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onCover]);
+  }, [activeExternalGame, onCover]);
 
   const normalizedQuery = query.trim().toLowerCase();
   const searchMatches = (text: string) => !normalizedQuery || text.toLowerCase().includes(normalizedQuery);
@@ -144,6 +161,7 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
   const minecraftLinks = externalGames.filter((game) => game.category === 'Minecraft');
   const minecraftFeature = minecraftLinks.find((game) => game.id === 'minecraft-classic');
   const minecraftSide = minecraftLinks.filter((game) => game.id !== 'minecraft-classic');
+  const driveMadFeature = externalGames.find((game) => game.id === 'drive-mad');
   const recentGames = recent
     .map((id) => getOriginalGame(id))
     .filter((game): game is OriginalGame => Boolean(game))
@@ -156,11 +174,21 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
+  const openExternalGame = (game: ExternalGame) => {
+    setActiveExternalGame(game);
+    setRailOpen(false);
+  };
+
   const chooseFilter = (next: ArcadeFilter) => {
     setFilter(next);
     setExternalFilter('All');
     setRailOpen(false);
     window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const browseFreeGames = () => {
+    chooseFilter('free');
+    window.setTimeout(() => document.getElementById('free')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
   };
 
   if (activeGame) {
@@ -203,7 +231,7 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
           </button>
           <button type="button" className={filter === 'free' ? 'is-active' : ''} onClick={() => chooseFilter('free')}>
             <Globe2 size={17} />
-            <span>Open tabs</span>
+            <span>Free web</span>
             <small>04</small>
           </button>
         </nav>
@@ -278,6 +306,7 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
               <i />
               AFTER HOURS
             </span>
+            <AmbientNoiseToggle />
             <button type="button" className="topbar-cover" onClick={onCover}>
               <EyeOff size={15} /> <span>Cover</span>
             </button>
@@ -298,24 +327,19 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
                   <em>longer.</em>
                 </h1>
                 <p>
-                  Five games made for this tab. A block world you can keep. And a door to the rest of the free web.
+                  A free browser-game directory pulled from across the internet. Stay in this tab, take a break, then cover it again.
                 </p>
                 <div className="hero-actions">
-                  <button type="button" className="hero-primary" onClick={() => openGame('voxel')}>
-                    Enter Blockworld <ArrowRight size={17} />
+                  <button type="button" className="hero-primary" onClick={() => driveMadFeature && openExternalGame(driveMadFeature)}>
+                    Play Drive Mad <ArrowRight size={17} />
                   </button>
-                  <a
-                    className="hero-secondary"
-                    href="https://classic.minecraft.net/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Minecraft Classic <ArrowUpRight size={16} />
-                  </a>
+                  <button type="button" className="hero-secondary" onClick={browseFreeGames}>
+                    Browse free games <ArrowRight size={16} />
+                  </button>
                 </div>
                 <div className="hero-stats">
-                  <span><strong>05</strong> originals</span>
-                  <span><strong>{externalGames.length}</strong> free links</span>
+                  <span><strong>{externalGames.length.toString().padStart(2, '0')}</strong> free games</span>
+                  <span><strong>{externalCategories.length}</strong> shelves</span>
                   <span><strong>00</strong> accounts</span>
                 </div>
               </div>
@@ -392,11 +416,11 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
 
               <div className="minecraft-layout">
                 {minecraftFeature && (
-                  <a
+                  <button
+                    type="button"
                     className="minecraft-feature"
-                    href={minecraftFeature.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    onClick={() => openExternalGame(minecraftFeature)}
+                    aria-label="Play Minecraft Classic inside Notely"
                   >
                     <div className="minecraft-feature__art">
                       <div className="mc-sky-grid" />
@@ -422,20 +446,20 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
                         The original sandbox in a browser tab. Place blocks, dig around, and remember why you lost an afternoon.
                       </p>
                       <span className="minecraft-cta">
-                        Open official site <ArrowUpRight size={16} />
+                        Play inside Notely <ArrowRight size={16} />
                       </span>
-                      <small>Opens in a new tab. Owned by Mojang / Microsoft.</small>
+                      <small>Free browser original. Source owned by Mojang / Microsoft.</small>
                     </div>
-                  </a>
+                  </button>
                 )}
 
                 <div className="minecraft-side">
                   <div className="minecraft-side__heading">
                     <span className="eyebrow">More blocky places</span>
-                    <span>{minecraftSide.length} links</span>
+                    <span>{minecraftSide.length} games</span>
                   </div>
                   {minecraftSide.map((game) => (
-                    <ExternalCard key={game.id} game={game} compact />
+                    <ExternalCard key={game.id} game={game} compact onOpen={openExternalGame} />
                   ))}
                 </div>
               </div>
@@ -448,10 +472,10 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
                 <div className="section-heading__index">03</div>
                 <div>
                   <span className="section-kicker">// the outside world</span>
-                  <h2>Open tabs</h2>
-                  <p>Free games from the people who made them. We do not host or copy any of these.</p>
+                  <h2>Free web, one tab.</h2>
+                  <p>Free browser games from across the web. Sources stay with their publishers; the protected player keeps the session here.</p>
                 </div>
-                <span className="section-count">{filteredExternal.length.toString().padStart(2, '0')} links</span>
+                <span className="section-count">{filteredExternal.length.toString().padStart(2, '0')} games</span>
               </div>
 
               <div className="external-filters" role="tablist" aria-label="External game categories">
@@ -464,14 +488,14 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
                     className={externalFilter === category ? 'is-active' : ''}
                     onClick={() => setExternalFilter(category)}
                   >
-                    {category === 'All' ? 'All links' : category}
+                    {category === 'All' ? 'All games' : category}
                   </button>
                 ))}
               </div>
 
               <div className="external-grid">
                 {filteredExternal.map((game) => (
-                  <ExternalCard key={game.id} game={game} />
+                  <ExternalCard key={game.id} game={game} onOpen={openExternalGame} />
                 ))}
               </div>
             </section>
@@ -495,12 +519,13 @@ export default function ArcadeApp({ onCover }: ArcadeAppProps) {
             </div>
             <div className="arcade-footer__meta">
               <span><Trophy size={14} /> Local scores only</span>
-              <span><Globe2 size={14} /> External links open in new tabs</span>
+              <span><Globe2 size={14} /> Free web games stay in Notely</span>
               <button type="button" onClick={onCover}>Return to notes <ChevronDown size={14} /></button>
             </div>
           </footer>
         </div>
       </main>
+      {activeExternalGame && <ExternalGamePlayer game={activeExternalGame} onClose={() => setActiveExternalGame(null)} />}
     </div>
   );
 }

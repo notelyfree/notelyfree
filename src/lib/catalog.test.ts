@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { externalCategories, externalGames } from './externalGames';
 
 describe('external game catalog', () => {
-  it('contains at least 30 curated links', () => {
-    expect(externalGames.length).toBeGreaterThanOrEqual(30);
+  it('contains a broad directory of at least 60 curated free games', () => {
+    expect(externalGames.length).toBeGreaterThanOrEqual(60);
   });
 
   it('has unique ids and valid HTTPS destinations', () => {
@@ -15,13 +15,22 @@ describe('external game catalog', () => {
       expect(() => new URL(game.url)).not.toThrow();
       expect(game.title.trim().length).toBeGreaterThan(0);
       expect(game.description.trim().length).toBeGreaterThan(0);
+      expect(game.provider.trim().length).toBeGreaterThan(0);
+      expect(game.tags.length).toBeGreaterThan(0);
     });
   });
 
-  it('uses only declared categories and includes Minecraft Classic', () => {
+  it('uses declared categories with coverage for every directory shelf', () => {
     externalGames.forEach((game) => {
       expect(externalCategories).toContain(game.category);
     });
+    externalCategories.forEach((category) => {
+      expect(externalGames.some((game) => game.category === category)).toBe(true);
+    });
+  });
+
+  it('keeps Minecraft Classic and Drive Mad as curated feature sources', () => {
     expect(externalGames.some((game) => game.id === 'minecraft-classic' && game.featured)).toBe(true);
+    expect(externalGames.some((game) => game.id === 'drive-mad' && game.category === 'Racing')).toBe(true);
   });
 });
